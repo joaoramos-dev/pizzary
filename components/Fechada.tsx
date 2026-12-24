@@ -7,7 +7,7 @@ import "lenis/dist/lenis.css";
 import Cardapio from "./Cardapio";
 import Rua from "./Rua";
 import type { Modo } from "@/lib/pedido";
-import { filmeDe, Quadros } from "@/lib/quadros";
+import { economizar, filmeDe, Quadros } from "@/lib/quadros";
 
 const TELAS = 4;
 
@@ -32,8 +32,7 @@ export default function Fechada({ luz, abre, ocupado, onAbrir }: { luz: Exclude<
     visita.current = Date.now(); history.scrollRestoration = "manual"; scrollTo(0, 0);
     let limpar = () => {};
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const rede = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-      const q = new Quadros(tela.current!, filmeDe(luz, matchMedia("(max-aspect-ratio: 4/5)").matches ? "retrato" : "paisagem"), !!rede?.saveData || /2g|3g/.test(rede?.effectiveType ?? ""));
+      const q = new Quadros(tela.current!, filmeDe(luz, matchMedia("(max-aspect-ratio: 4/5)").matches ? "retrato" : "paisagem"), economizar());
       const l = new Lenis({ autoRaf: false, lerp: 0.085, wheelMultiplier: 0.9 }); lenis.current = l; l.on("scroll", ScrollTrigger.update);
       let antes = 0;
       const raf = (t: number) => { l.raf(t * 1000); q.andar(t - antes); antes = t; if (l.progress < 0.9) armado.current = true; else if (armado.current && q.chegou && l.progress > 0.96) ler("rolou"); };
@@ -41,7 +40,7 @@ export default function Fechada({ luz, abre, ocupado, onAbrir }: { luz: Exclude<
       const tira = ScrollTrigger.create({ trigger: raiz.current, start: "top top", end: "bottom bottom", onUpdate: ({ progress }) => {
         q.ir(progress / 0.97); raiz.current?.style.setProperty("--andou", String(Math.min(1, progress * 6))); ocupado.current = !!lendoRef.current || progress > 0.08;
       } });
-      limpar = () => { tira.kill(); gsap.ticker.remove(raf); l.destroy(); lenis.current = null; q.parar(); };
+      limpar = () => { tira.kill(); gsap.ticker.remove(raf); l.destroy(); lenis.current = null; q.largar(); };
     }
     const volta = (e: PopStateEvent) => {
       if (e.state?.visita === visita.current && e.state.fase === "cardapio") return mudar("tocou");

@@ -9,7 +9,7 @@ import Dados from "./Dados";
 import Papel from "./Papel";
 import Rua from "./Rua";
 import type { Cena } from "@/lib/cena";
-import { filmeDe, Quadros } from "@/lib/quadros";
+import { economizar, filmeDe, Quadros } from "@/lib/quadros";
 import { saborDe, WHATSAPP } from "@/lib/cardapio";
 import { dadosVazios, descricao, lerPizzas, linkWhatsApp, mensagem, mudarDivisao, nova, porSabor, pronta, tamanhoDe,
   type Dados as DadosPedido, type Lado, type Pizza } from "@/lib/pedido";
@@ -88,15 +88,17 @@ export default function Loja({ ocupado, direto = false }: { ocupado: RefObject<b
     document.addEventListener("visibilitychange", olhar);
     if (reduz.current) setParado(true);
     else {
-      const rede = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-      const poupar = !!rede?.saveData || /2g|3g/.test(rede?.effectiveType ?? ""); setParado(poupar);
+      const poupar = economizar(); setParado(poupar);
       const q = new Quadros(telaFilme.current!, filmeDe("aberta", matchMedia("(max-aspect-ratio: 4/5)").matches ? "retrato" : "paisagem"), poupar);
       quadros.current = q;
       const l = new Lenis({ autoRaf: false, lerp: 0.085, wheelMultiplier: 0.9 });
       l.on("scroll", ScrollTrigger.update);
-      let antes = 0;
+      let antes = 0, parada = 0;
       raf = (t) => {
         l.raf(t * 1000); if (faseRef.current !== "filme") return;
+        // a bancada em 3D trava a tela por um instante ao carregar: espera o filme baixar e a rolagem parar, ou a câmera chegar ao fim
+        parada = Math.abs(l.velocity) < 0.05 ? parada + Math.min(t - antes, 0.1) : 0;
+        if (!pedindoCena.current && (q.chegou || (parada > 0.6 && q.completo))) void chamarCena();
         q.andar(t - antes); antes = t;
         // no fim da rolagem, a mão entra em cena; quem rola de volta desiste dela
         if (q.chegou && l.progress > 0.96) { if (!maosRef.current) { if (poupar) entrar(true); else { maosRef.current = true; setMaos(true); } } }
@@ -107,7 +109,6 @@ export default function Loja({ ocupado, direto = false }: { ocupado: RefObject<b
         if (faseRef.current !== "filme") return;
         q.ir(progress / 0.97); raiz.current?.style.setProperty("--andou", String(Math.min(1, progress * 9)));
         if (progress > 0.2 && maosRef.current === null && !poupar) { maosRef.current = false; setMaos(false); }
-        if (progress > 0.5) void chamarCena();
       } });
     }
     const volta = (e: PopStateEvent) => irPara.current(e.state?.visita === visita.current ? e.state.fase : "filme");
@@ -116,7 +117,7 @@ export default function Loja({ ocupado, direto = false }: { ocupado: RefObject<b
       montado.current = false; removeEventListener("popstate", volta); document.removeEventListener("visibilitychange", olhar); tira?.kill();
       forno.current?.kill(); assar.current?.kill(); forno.current = assar.current = null;
       gsap.ticker.remove(quadro); if (raf) gsap.ticker.remove(raf);
-      lenis.current?.destroy(); lenis.current = null; quadros.current?.parar(); quadros.current = null;
+      lenis.current?.destroy(); lenis.current = null; quadros.current?.largar(); quadros.current = null;
       cena.current?.destruir(); cena.current = null; pedindoCena.current = null;
     };
   }, [chamarCena, entrar]);

@@ -7,7 +7,7 @@ O site começa na calçada da pizzaria. A rolagem leva a câmera até o balcão,
 - `components/Loja.tsx`: etapas, câmera, forno e botão voltar.
 - `components/Papel.tsx`: o papel do pedido. `components/Dados.tsx`: endereço, pagamento e envio.
 - `components/Clipe.tsx`: as cenas em tempo real, as mãos com o papel e a caixa no balcão.
-- `lib/quadros.ts`: toca o filme da fachada conforme a rolagem e mistura os quadros vizinhos, para a câmera não andar aos pulos.
+- `lib/quadros.ts`: lado da página do filme da rolagem. O trabalho fica em `lib/filme-motor.ts`, que roda em `lib/filme-worker.ts`, fora da página: baixa e decodifica os quadros, mistura os vizinhos e só deixa a câmera andar por onde eles já chegaram.
 - `lib/cena.ts`: bancada, pizzas e forno em WebGL. Só é baixada perto do fim do filme.
 - `lib/cardapio.ts`, `lib/camadas.ts` e `lib/pedido.ts`: sabores, desenho de cada ingrediente, preços e texto do pedido.
 - `cena-loja/`: cena da loja no Blender. `mao.py` calcula as mãos com luva, as mangas e as poses.
@@ -63,7 +63,7 @@ Os nomes no cartaz vêm de `lib/cardapio.ts`, por `texturas.mjs`. Se um sabor en
 
 O último quadro do filme é igual ao primeiro das mãos, e o último das mãos usa a câmera, o granito e a farinha de `lib/cena.ts`. Se mudar a bancada ali, rode `texturas.mjs` e refaça os quadros 69 a 164 das mãos. `cena-loja/cor.mjs` acerta a cor entre o Blender e a bancada ao vivo.
 
-`fluxo.webp` guarda para onde cada ponto da imagem anda de um quadro ao outro. Com ele, `lib/quadros.ts` desloca a foto em vez de misturar duas, e a rolagem corre sem imagem dupla. Refaça o fluxo sempre que mudar a câmera ou os objetos do filme.
+`fluxo.webp` guarda para onde cada ponto da imagem anda de um quadro ao outro. Com ele, `lib/filme-motor.ts` desloca a foto em vez de misturar duas, e a rolagem corre sem imagem dupla. Refaça o fluxo sempre que mudar a câmera ou os objetos do filme.
 
 As mãos vêm de `cena-loja/mao.npz`, feito por `mao-base.py` a partir de "Hand - Realistic", de Dan Ulrich, no pacote [Human Base Meshes](https://download.blender.org/demo/asset-bundles/human-base-meshes/) do Blender Studio (licença CC0). As poses ficam em `POSES`, em `mao.py`: ângulos de cada junta, em graus.
 
